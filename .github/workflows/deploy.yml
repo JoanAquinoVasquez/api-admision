@@ -19,6 +19,7 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           server-dir: ${{ secrets.FTP_API_DIR }}
+          timeout: 120000
           exclude: |
             **/.git*
             **/.git*/**
@@ -26,6 +27,7 @@ jobs:
             **/vendor/**
             **/.env
             **/storage/**/*.php
+            **/storage/app/prospecto_contexto_2026-I_backup.txt
             **/storage/framework/**
             **/storage/logs/**
             **/bootstrap/cache/**
