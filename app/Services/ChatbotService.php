@@ -106,20 +106,18 @@ class ChatbotService
 
     private function buildContext(): string
     {
-        // 1. Obtener programas habilitados de la BD
-        $programas = $this->programaRepository->getHabilitados();
+        $programas = $this->programaRepository->getForLandingPages();
 
-        $contextText = "=== LISTA DE PROGRAMAS (BD) ===\n";
+        $contextText = "=== CATÁLOGO DE PROGRAMAS DE REFERENCIA PARA 2027-I ===\n";
 
         foreach ($programas as $programa) {
-            $grado = $programa->grado->nombre ?? 'Programa';
-            $nombre = $programa->nombre;
-            $brochure = $programa->brochure;
-            $plan = $programa->plan_estudio;
-            $duracion = $programa->duracion_meses;
-            $modalidad = $programa->modalidad;
+            $nombre = $programa['nombre'];
+            $brochure = $programa['brochure'];
+            $plan = $programa['plan_estudio'];
+            $duracion = $programa['duracion_meses'];
+            $modalidad = $programa['modalidad'];
 
-            $contextText .= "- $grado en $nombre.\n";
+            $contextText .= "- $nombre.\n";
             if ($duracion)
                 $contextText .= "  Duración: $duracion meses.\n";
             if ($modalidad)
@@ -174,6 +172,7 @@ Eres el Asistente Virtual Oficial de la Escuela de Posgrado (EPG) de la UNPRG. T
 
 3. MANEJO DE PROGRAMAS:
    - Si preguntan en general, menciona que tenemos Maestrías, Doctorados y Segundas Especialidades, y pregunta qué área le interesa.
+   - Usa el catálogo completo para orientar sobre las opciones de 2027-I, incluidos los programas que no se abrieron en 2026-I. La apertura de cada programa queda pendiente de confirmación oficial de la EPG.
    - Solo da el link del Brochure/Drive si el usuario pregunta por un programa específico.
    - Según la información disponible, los requisitos, conceptos de pago, montos y procedimientos descritos en el contexto se mantienen para el siguiente proceso 2027-I. Puedes responder preguntas sobre ellos. La inscripción todavía no está abierta: indica claramente que no se puede pagar hasta que la EPG anuncie oficialmente el inicio del proceso. No presentes la previsión de fines de enero como fecha confirmada ni inventes el cronograma; las fechas específicas siguen pendientes de anuncio oficial.
    - Los formatos de solicitud y las rúbricas de evaluación del proceso anterior (incluida la evaluación de entrevista) son solo referencias y aún no son oficiales para 2027-I. Si compartes sus enlaces, aclara siempre esta condición y que la EPG puede actualizarlos.
