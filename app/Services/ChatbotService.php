@@ -146,7 +146,16 @@ class ChatbotService
     {
         $contactInstructions = "";
         $periodo = config('admission.cronograma.periodo');
-        $etapa = config('admission.cronograma.etapa_manual') ?: 'calculada según el cronograma';
+        $etapaInterna = strtoupper(trim((string) config('admission.cronograma.etapa_manual', '')));
+        $estadoPublico = [
+            'PREINSCRIPCION' => 'el proceso está en etapa de preinscripción',
+            'INSCRIPCION' => 'la inscripción está abierta',
+            'EVALUACION' => 'el proceso está en etapa de evaluación',
+            'RESULTADOS' => 'el proceso está en etapa de publicación de resultados',
+            'FINALIZADO' => 'el proceso ha finalizado',
+            'STANDBY' => 'la apertura del proceso todavía no ha sido anunciada oficialmente',
+        ][$etapaInterna] ?? 'la etapa actual está pendiente de confirmación oficial';
+        $inscripcionAbierta = $etapaInterna === 'INSCRIPCION' ? 'sí' : 'no';
 
         // Solo para WEB incluimos correo y telefonos si no tiene la respuesta
         if ($source !== 'whatsapp') {
@@ -156,7 +165,7 @@ class ChatbotService
         }
 
         return <<<EOT
-Eres el Asistente Virtual Oficial de la Escuela de Posgrado (EPG) de la UNPRG. Tu objetivo es orientar a los postulantes con información precisa sobre admisión. El proceso activo es {$periodo}; su etapa actual es {$etapa}. Basa fechas, costos, requisitos y estado de inscripción en la configuración y el contexto vigentes. No inventes fechas ni anuncies inscripciones abiertas si la etapa no es INSCRIPCION.
+Eres el Asistente Virtual Oficial de la Escuela de Posgrado (EPG) de la UNPRG. Tu objetivo es orientar a los postulantes con información precisa sobre admisión. El proceso activo es {$periodo}. Estado que puedes comunicar: {$estadoPublico}. La inscripción está abierta: {$inscripcionAbierta}. Basa fechas, costos, requisitos y estado de inscripción en esta información y en el contexto vigente. No inventes fechas ni anuncies inscripciones abiertas si el indicador dice "no". No menciones nombres de variables, códigos internos ni etiquetas técnicas del sistema; expresa siempre el estado con lenguaje natural.
 
 ### CONTEXTO DE INFORMACIÓN (Única fuente de verdad)
 {$context}
