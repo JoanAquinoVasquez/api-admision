@@ -355,23 +355,26 @@ class ReportService
             $query->whereIn('id', (array) $programaIds);
         }
         $idProgramas = $query->pluck('id')->toArray();
+
+        // Una sola query para todas las inscripciones (evita N+1)
+        $todasInscripciones = Inscripcion::with([
+            'postulante',
+            'programa.grado',
+            'programa.docente',
+            'nota'
+        ])
+            ->whereIn('programa_id', $idProgramas)
+            ->get()
+            ->groupBy('programa_id');
+
         $programasData = [];
-
         foreach ($idProgramas as $idPrograma) {
-            $inscripciones = Inscripcion::with([
-                'postulante',
-                'programa.grado',
-                'programa.docente',
-                'nota'
-            ])
-                ->where('programa_id', $idPrograma)
-                ->get();
-
-            $inscripciones = $inscripciones->sortBy(function ($inscripcion) {
-                return strtolower($inscripcion->postulante->ap_paterno) . ' ' .
-                    strtolower($inscripcion->postulante->ap_materno) . ' ' .
-                    strtolower($inscripcion->postulante->nombres);
-            })->values();
+            $inscripciones = ($todasInscripciones[$idPrograma] ?? collect())
+                ->sortBy(function ($inscripcion) {
+                    return strtolower($inscripcion->postulante->ap_paterno) . ' ' .
+                        strtolower($inscripcion->postulante->ap_materno) . ' ' .
+                        strtolower($inscripcion->postulante->nombres);
+                })->values();
 
             if ($inscripciones->isNotEmpty()) {
                 $programasData[] = [
@@ -421,24 +424,28 @@ class ReportService
             $query->whereIn('id', (array) $programaIds);
         }
         $idProgramas = $query->pluck('id')->toArray();
+
+        // Una sola query para todas las inscripciones (evita N+1)
+        $todasInscripciones = Inscripcion::with([
+            'postulante',
+            'programa.grado',
+            'programa.docente',
+            'nota'
+        ])
+            ->whereIn('programa_id', $idProgramas)
+            ->where('estado', 1)
+            ->get()
+            ->groupBy('programa_id');
+
         $programasData = [];
 
         foreach ($idProgramas as $idPrograma) {
-            $inscripciones = Inscripcion::with([
-                'postulante',
-                'programa.grado',
-                'programa.docente',
-                'nota'
-            ])
-                ->where('programa_id', $idPrograma)
-                ->where('estado', 1)
-                ->get();
-
-            $inscripciones = $inscripciones->sortBy(function ($inscripcion) {
-                return strtolower($inscripcion->postulante->ap_paterno) . ' ' .
-                    strtolower($inscripcion->postulante->ap_materno) . ' ' .
-                    strtolower($inscripcion->postulante->nombres);
-            })->values();
+            $inscripciones = ($todasInscripciones[$idPrograma] ?? collect())
+                ->sortBy(function ($inscripcion) {
+                    return strtolower($inscripcion->postulante->ap_paterno) . ' ' .
+                        strtolower($inscripcion->postulante->ap_materno) . ' ' .
+                        strtolower($inscripcion->postulante->nombres);
+                })->values();
 
             if ($inscripciones->isNotEmpty()) {
                 $programaNombre = $inscripciones->first()->programa->nombre ?? 'Desconocido';
@@ -518,24 +525,28 @@ class ReportService
             $query->whereIn('id', (array) $programaIds);
         }
         $idProgramas = $query->pluck('id')->toArray();
+
+        // Una sola query para todas las inscripciones (evita N+1)
+        $todasInscripciones = Inscripcion::with([
+            'postulante',
+            'programa.grado',
+            'programa.docente',
+            'nota'
+        ])
+            ->whereIn('programa_id', $idProgramas)
+            ->where('estado', 1)
+            ->get()
+            ->groupBy('programa_id');
+
         $programasData = [];
 
         foreach ($idProgramas as $idPrograma) {
-            $inscripciones = Inscripcion::with([
-                'postulante',
-                'programa.grado',
-                'programa.docente',
-                'nota'
-            ])
-                ->where('programa_id', $idPrograma)
-                ->where('estado', 1)
-                ->get();
-
-            $inscripciones = $inscripciones->sortBy(function ($inscripcion) {
-                return strtolower($inscripcion->postulante->ap_paterno) . ' ' .
-                    strtolower($inscripcion->postulante->ap_materno) . ' ' .
-                    strtolower($inscripcion->postulante->nombres);
-            })->values();
+            $inscripciones = ($todasInscripciones[$idPrograma] ?? collect())
+                ->sortBy(function ($inscripcion) {
+                    return strtolower($inscripcion->postulante->ap_paterno) . ' ' .
+                        strtolower($inscripcion->postulante->ap_materno) . ' ' .
+                        strtolower($inscripcion->postulante->nombres);
+                })->values();
 
             if ($inscripciones->isNotEmpty()) {
                 $programaNombre = $inscripciones->first()->programa->nombre ?? 'Desconocido';
@@ -768,22 +779,19 @@ class ReportService
     }
 
     /**
-     * Get inscription statistics
+     * Get inscription statistics — usando SQL puro para evitar cargar toda la colección.
      */
     public function getInscripcionStats(): array
     {
-        $inscripciones = $this->inscripcionRepository->all();
-
-        $total = $inscripciones->count();
-        $validadosDigital = $inscripciones->where('val_digital', 1)->count();
-        $validadosFisico = $inscripciones->where('val_fisico', 1)->count();
-        $pendientes = $total - $validadosDigital;
+        $total = Inscripcion::count();
+        $validadosDigital = Inscripcion::where('val_digital', 1)->count();
+        $validadosFisico = Inscripcion::where('val_fisico', 1)->count();
 
         return [
             'total' => $total,
             'validados_digital' => $validadosDigital,
             'validados_fisico' => $validadosFisico,
-            'pendientes' => $pendientes,
+            'pendientes' => $total - $validadosDigital,
         ];
     }
 
@@ -902,11 +910,13 @@ class ReportService
     }
 
     /**
-     * Get data for inscription charts
+     * Get data for inscription charts — select solo los campos necesarios para evitar
+     * cargar columnas pesadas (documentos, archivos, etc.).
      */
     public function getResumenInscripcionGraficoData()
     {
-        $inscripciones = Inscripcion::with(['programa.grado'])
+        $inscripciones = Inscripcion::select('inscripcions.id', 'inscripcions.created_at', 'inscripcions.programa_id')
+            ->with(['programa:id,grado_id', 'programa.grado:id,nombre'])
             ->get()
             ->map(function ($inscripcion) {
                 return [
@@ -920,10 +930,10 @@ class ReportService
                 ];
             });
 
-        $vouchers = Voucher::get()
+        $vouchers = Voucher::select('id', 'fecha_pago', 'created_at')
+            ->get()
             ->map(function ($voucher) {
                 return [
-                    // Usar fecha_pago si existe, de lo contrario created_at como fallback
                     'created_at' => $voucher->fecha_pago ?? $voucher->created_at,
                     'type' => 'pago',
                 ];
@@ -1023,7 +1033,6 @@ class ReportService
                 24 => 'AULA 17',
             ];
 
-            // Obtener programas con estado 1 (aperturados)
             $query = \App\Models\Programa::where('estado', 1);
             if ($gradoId && $gradoId !== 'all') {
                 $query->where('grado_id', $gradoId);
@@ -1031,7 +1040,12 @@ class ReportService
             if (!empty($programaIds)) {
                 $query->whereIn('id', (array) $programaIds);
             }
-            $programas = $query->with(['grado'])->get();
+            // withCount elimina el N+1: cuenta inscritos (estado=1) en SQL directamente
+            $programas = $query->with(['grado'])
+                ->withCount(['inscripciones as inscritos_count' => function ($q) {
+                    $q->where('estado', 1);
+                }])
+                ->get();
 
             $datosReporte = [];
             $subtotalInscritos = 0;
@@ -1040,6 +1054,7 @@ class ReportService
 
             foreach ($programas as $p) {
                 $idPrograma = $p->id;
+                $inscritosCount = $p->inscritos_count ?? 0;
 
                 // Determinar aulas asignadas
                 $aulas = [];
@@ -1053,9 +1068,6 @@ class ReportService
                 } else {
                     $aulas = ['POR ASIGNAR'];
                 }
-
-                // Contar el número de inscritos (estado = 1)
-                $inscritosCount = $p->inscripciones()->where('estado', 1)->count();
 
                 $datosReporte[] = [
                     'grado' => $p->grado->nombre ?? 'Desconocido',
@@ -1072,12 +1084,11 @@ class ReportService
                 $totalGeneralInscritos += $inscritosCount;
             }
 
-            // Ordenar en orden del número de inscritos (descendente)
+            // Ordenar por número de inscritos (descendente)
             usort($datosReporte, function ($a, $b) {
                 return $b['inscritos'] <=> $a['inscritos'];
             });
 
-            // Cargar la vista y generar el PDF
             $pdf = Pdf::loadView('pdf.resumen-aulas', [
                 'datos' => $datosReporte,
                 'subtotalInscritos' => $subtotalInscritos,
@@ -1117,25 +1128,23 @@ class ReportService
                 24 => 'AULA 17',
             ];
 
-            // Listado de evaluadores de entrevista según el aula (del listado proporcionado por el usuario)
             $evaluadoresEspeciales = [
-                21 => 'DRA. JESUS ALICIA FERNANDEZ PALOMINO / DR. FREDDY HERNANDEZ RENGIFO', // Aula 2
-                10 => 'DR. LUIS ALBERTO OTAKE OYAMA', // Aula 3
-                34 => 'DRA. MARIA JULIA JARAMILLO CARRION', // Aula 4
-                33 => 'DR. MARIANO AGUSTIN RAMOS GARCIA / DR. ELEAZAR RUFASTO CAMPOS', // Aula 5
-                8  => 'DRA. MARIANELLA LAURA GARCIA AURICH', // Aula 8
-                7  => 'DR. HAMILTON CUEVA CAMPOS', // Aula 9
-                22 => 'DR. LEOPOLDO YZQUIERDO HERNANDEZ', // Aula 10
-                29 => 'DR. JOSE REUPO PERICHE', // Aula 11
-                31 => 'M.SC. JOSE CARLOS LEIVA PIEDRA', // Aula 12
-                32 => 'DR. VICTOR GUSTAVO HERNANDEZ JIMENEZ', // Aula 13
-                25 => 'DRA. MILAGROS DEL PILAR CABEZAS MARTINEZ', // Aula 14
-                28 => 'DR. PERCY MORANTE GAMARRA', // Aula 15
-                27 => 'DR. JUAN CARLOS GRANADOS BARRETO', // Aula 16
-                24 => 'DRA. GLORIA PUICON CRUZALEGUI', // Aula 17
+                21 => 'DRA. JESUS ALICIA FERNANDEZ PALOMINO / DR. FREDDY HERNANDEZ RENGIFO',
+                10 => 'DR. LUIS ALBERTO OTAKE OYAMA',
+                34 => 'DRA. MARIA JULIA JARAMILLO CARRION',
+                33 => 'DR. MARIANO AGUSTIN RAMOS GARCIA / DR. ELEAZAR RUFASTO CAMPOS',
+                8  => 'DRA. MARIANELLA LAURA GARCIA AURICH',
+                7  => 'DR. HAMILTON CUEVA CAMPOS',
+                22 => 'DR. LEOPOLDO YZQUIERDO HERNANDEZ',
+                29 => 'DR. JOSE REUPO PERICHE',
+                31 => 'M.SC. JOSE CARLOS LEIVA PIEDRA',
+                32 => 'DR. VICTOR GUSTAVO HERNANDEZ JIMENEZ',
+                25 => 'DRA. MILAGROS DEL PILAR CABEZAS MARTINEZ',
+                28 => 'DR. PERCY MORANTE GAMARRA',
+                27 => 'DR. JUAN CARLOS GRANADOS BARRETO',
+                24 => 'DRA. GLORIA PUICON CRUZALEGUI',
             ];
 
-            // Obtener programas con estado 1 (aperturados)
             $query = \App\Models\Programa::where('estado', 1);
             if ($gradoId && $gradoId !== 'all') {
                 $query->where('grado_id', $gradoId);
@@ -1143,35 +1152,33 @@ class ReportService
             if (!empty($programaIds)) {
                 $query->whereIn('id', (array) $programaIds);
             }
-            $programas = $query->with(['grado', 'docenteEntrevista'])->get();
+            // withCount elimina el N+1 en el conteo de inscritos
+            $programas = $query->with(['grado', 'docenteEntrevista'])
+                ->withCount(['inscripciones as inscritos_count' => function ($q) {
+                    $q->where('estado', 1);
+                }])
+                ->get();
 
             $datosReporte = [];
 
             foreach ($programas as $p) {
                 $idPrograma = $p->id;
+                $inscritosCount = $p->inscritos_count ?? 0;
 
-                // Determinar aulas y evaluadores asignados
                 $aulasData = [];
                 if ($idPrograma === 9) {
-                    $aulasData[] = [
-                        'aula' => 'AULA 07',
-                        'evaluador' => 'DR. CARLOS ADOLFO LOAYZA RIVAS'
-                    ];
-                    $aulasData[] = [
-                        'aula' => 'AULA 06',
-                        'evaluador' => 'DR. JUAN FARIAS FEIJOO'
-                    ];
+                    $aulasData[] = ['aula' => 'AULA 07', 'evaluador' => 'DR. CARLOS ADOLFO LOAYZA RIVAS'];
+                    $aulasData[] = ['aula' => 'AULA 06', 'evaluador' => 'DR. JUAN FARIAS FEIJOO'];
                 } else {
                     $aula = $aulasAsignadas[$idPrograma] ?? null;
                     if ($aula) {
-                        // Usar relación docenteEntrevista en base de datos si está poblado
                         $evaluador = 'POR ASIGNAR';
                         if ($p->docenteEntrevista) {
                             $evaluador = trim("{$p->docenteEntrevista->nombres} {$p->docenteEntrevista->ap_paterno} {$p->docenteEntrevista->ap_materno}");
                         } elseif (isset($evaluadoresEspeciales[$idPrograma])) {
                             $evaluador = $evaluadoresEspeciales[$idPrograma];
                         }
-                        
+
                         $aulasData[] = [
                             'aula' => $aula,
                             'evaluador' => mb_strtoupper($evaluador, 'UTF-8')
@@ -1179,22 +1186,14 @@ class ReportService
                     }
                 }
 
-                // Si no tiene aula asignada, no se considera en el reporte
                 if (empty($aulasData)) {
                     continue;
                 }
 
-                // Contar el número de inscritos (estado = 1)
-                $inscritosCount = $p->inscripciones()->where('estado', 1)->count();
-
                 foreach ($aulasData as $ad) {
                     $inscritosAula = $inscritosCount;
                     if ($idPrograma === 9) {
-                        if ($ad['aula'] === 'AULA 07') {
-                            $inscritosAula = 30;
-                        } else {
-                            $inscritosAula = 25;
-                        }
+                        $inscritosAula = $ad['aula'] === 'AULA 07' ? 30 : 25;
                     }
 
                     $datosReporte[] = [
@@ -1212,7 +1211,6 @@ class ReportService
                 return strnatcmp($a['aulas'], $b['aulas']);
             });
 
-            // Cargar la vista y generar el PDF
             $pdf = Pdf::loadView('pdf.resumen-evaluadores', ['datos' => $datosReporte]);
             $pdf->setPaper('A4', 'portrait');
 

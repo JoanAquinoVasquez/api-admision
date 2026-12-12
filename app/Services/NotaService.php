@@ -120,27 +120,29 @@ class NotaService
 
     public function getEvaluationSummary(): Collection
     {
-        $programas = Programa::with(['facultad', 'grado', 'docente', 'docenteEntrevista', 'inscripciones.nota'])->get();
+        // withCount reemplaza cargar toda la colección de inscripciones para contar en PHP
+        $programas = Programa::with(['facultad', 'grado', 'docente', 'docenteEntrevista'])
+            ->withCount([
+                'inscripciones as total_inscritos_count',
+                'inscripciones as aptos_count' => function ($q) {
+                    $q->where('val_fisico', 1);
+                },
+                'inscripciones as evaluados_cv_count' => function ($q) {
+                    $q->whereHas('nota', fn($n) => $n->whereNotNull('cv')->whereRaw("cv REGEXP '^-?[0-9]+(\\.[0-9]+)?$'"));
+                },
+                'inscripciones as evaluados_entrevista_count' => function ($q) {
+                    $q->whereHas('nota', fn($n) => $n->whereNotNull('entrevista')->whereRaw("entrevista REGEXP '^-?[0-9]+(\\.[0-9]+)?$'"));
+                },
+            ])
+            ->get();
 
         return $programas->map(function ($programa) {
-            $inscripciones = $programa->inscripciones;
+            $total_inscritos    = $programa->total_inscritos_count ?? 0;
+            $aptos              = $programa->aptos_count ?? 0;
+            $evaluados_cv       = $programa->evaluados_cv_count ?? 0;
+            $evaluados_entrevista = $programa->evaluados_entrevista_count ?? 0;
 
-            $total_inscritos = $inscripciones->count();
-            $aptos = $inscripciones->where('val_fisico', 1)->count();
-
-            // Evaluados CV: con puntaje CV válido
-            $evaluados_cv = $inscripciones->filter(function ($inscripcion) {
-                $nota = $inscripcion->nota;
-                return $nota && is_numeric($nota->cv);
-            })->count();
-
-            // Evaluados Entrevista: con puntaje Entrevista válido
-            $evaluados_entrevista = $inscripciones->filter(function ($inscripcion) {
-                $nota = $inscripcion->nota;
-                return $nota && is_numeric($nota->entrevista);
-            })->count();
-
-            $cobertura_cv = $aptos > 0 ? round(($evaluados_cv / $aptos) * 100, 2) : 0;
+            $cobertura_cv        = $aptos > 0 ? round(($evaluados_cv / $aptos) * 100, 2) : 0;
             $cobertura_entrevista = $total_inscritos > 0 ? round(($evaluados_entrevista / $total_inscritos) * 100, 2) : 0;
 
             $abreviatura_grado = match ($programa->grado->id) {
@@ -155,15 +157,12 @@ class NotaService
                 'grado_id' => $programa->grado->id,
                 'grado_programa' => $abreviatura_grado . ' en ' . $programa->nombre,
                 'facultad' => $programa->facultad->siglas,
-                // Docente CV
                 'docente_cv_id' => $programa->docente?->id ?? null,
                 'docente_cv_nombres' => $programa->docente?->nombres ?? 'No asignado',
                 'docente_cv_apellidos' => ($programa->docente?->ap_paterno . ' ' . $programa->docente?->ap_materno) ?? '',
-                // Docente Entrevista
                 'docente_entrevista_id' => $programa->docenteEntrevista?->id ?? null,
                 'docente_entrevista_nombres' => $programa->docenteEntrevista?->nombres ?? 'No asignado',
                 'docente_entrevista_apellidos' => ($programa->docenteEntrevista?->ap_paterno . ' ' . $programa->docenteEntrevista?->ap_materno) ?? '',
-                
                 'inscritos' => $total_inscritos,
                 'aptos' => $aptos,
                 'evaluados_cv' => $evaluados_cv,
@@ -197,10 +196,19 @@ class NotaService
         });
     }
 
+    /**
+     * Get daily grades summary — select solo columnas necesarias para reducir payload.
+     */
     public function getNotasDiariasSummary(): Collection
     {
-        $notas = Nota::whereNotNull('cv')
-            ->with('inscripcion.programa.docente', 'inscripcion.programa.grado')
+        $notas = Nota::select('id', 'inscripcion_id', 'cv', 'created_at')
+            ->whereNotNull('cv')
+            ->with([
+                'inscripcion:id,programa_id',
+                'inscripcion.programa:id,grado_id,docente_id',
+                'inscripcion.programa.grado:id,nombre',
+                'inscripcion.programa.docente:id,nombres,ap_paterno,ap_materno',
+            ])
             ->get();
 
         return $notas->map(function ($nota) {

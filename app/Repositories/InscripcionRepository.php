@@ -148,35 +148,39 @@ class InscripcionRepository extends BaseRepository implements InscripcionReposit
     }
 
     /**
-     * Get estadisticas de validacion
+     * Get estadisticas de validacion — usando SQL puro para evitar cargar toda la colección.
      *
      * @return array
      */
     public function getEstadisticasValidacion(): array
     {
-        $inscripciones = $this->model->with([
-            'programa.grado',
-            'programa.facultad',
-            'postulante.documentos',
-            'postulante.distrito.provincia.departamento',
-            'voucher.conceptoPago'
-        ])->get();
+        $totalInscritos = $this->model->count();
 
-        $totalInscritos = $inscripciones->count();
+        // Contadores de validaciones digitales con una sola query GROUP BY
+        $digitalCounts = $this->model
+            ->selectRaw('val_digital, count(*) as total')
+            ->groupBy('val_digital')
+            ->pluck('total', 'val_digital');
 
-        // Contadores de validaciones digitales
-        $valDigital0 = $inscripciones->where('val_digital', 0)->count();
-        $valDigital1 = $inscripciones->where('val_digital', 1)->count();
-        $valDigital2 = $inscripciones->where('val_digital', 2)->count();
+        $valDigital0 = $digitalCounts[0] ?? 0;
+        $valDigital1 = $digitalCounts[1] ?? 0;
+        $valDigital2 = $digitalCounts[2] ?? 0;
 
-        // Contadores de validaciones físicas
-        $valFisico0 = $inscripciones->where('val_fisico', 0)->count();
-        $valFisico1 = $inscripciones->where('val_fisico', 1)->count();
+        // Contadores de validaciones físicas con una sola query GROUP BY
+        $fisicoCounts = $this->model
+            ->selectRaw('val_fisico, count(*) as total')
+            ->groupBy('val_fisico')
+            ->pluck('total', 'val_fisico');
 
-        // Contadores por grado
-        $grado1 = $inscripciones->where('programa.grado_id', 1)->count();
-        $grado2 = $inscripciones->where('programa.grado_id', 2)->count();
-        $grado3 = $inscripciones->where('programa.grado_id', 3)->count();
+        $valFisico0 = $fisicoCounts[0] ?? 0;
+        $valFisico1 = $fisicoCounts[1] ?? 0;
+
+        // Contadores por grado con JOIN en SQL
+        $gradoCounts = \Illuminate\Support\Facades\DB::table('inscripcions')
+            ->join('programas', 'inscripcions.programa_id', '=', 'programas.id')
+            ->selectRaw('programas.grado_id, count(*) as total')
+            ->groupBy('programas.grado_id')
+            ->pluck('total', 'grado_id');
 
         return [
             'total_inscritos' => $totalInscritos,
@@ -184,22 +188,22 @@ class InscripcionRepository extends BaseRepository implements InscripcionReposit
                 'digital' => [
                     'pendientes' => $valDigital0 + $valDigital2,
                     'validados' => $valDigital1,
-                    'porcentaje' => $totalInscritos > 0 
-                        ? round(($valDigital1 / ($valDigital0 + $valDigital1 + $valDigital2)) * 100, 1) 
+                    'porcentaje' => $totalInscritos > 0
+                        ? round(($valDigital1 / ($valDigital0 + $valDigital1 + $valDigital2)) * 100, 1)
                         : 0.0
                 ],
                 'fisico' => [
                     'faltantes' => $valFisico0,
                     'recepcionados' => $valFisico1,
-                    'porcentaje' => $totalInscritos > 0 
-                        ? round(($valFisico1 / ($valFisico0 + $valFisico1)) * 100, 1) 
+                    'porcentaje' => $totalInscritos > 0
+                        ? round(($valFisico1 / ($valFisico0 + $valFisico1)) * 100, 1)
                         : 0.0
                 ],
             ],
             'grados' => [
-                'doctorado' => $grado1,
-                'maestria' => $grado2,
-                'segunda_especialidad profesional' => $grado3
+                'doctorado' => $gradoCounts[1] ?? 0,
+                'maestria' => $gradoCounts[2] ?? 0,
+                'segunda_especialidad profesional' => $gradoCounts[3] ?? 0,
             ]
         ];
     }

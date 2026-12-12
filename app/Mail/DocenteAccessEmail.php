@@ -33,7 +33,7 @@ class DocenteAccessEmail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Acceso habilitado - Docente Evaluador 2026-I',
+            subject: 'Acceso habilitado - Docente Evaluador ' . config('admission.cronograma.periodo'),
         );
     }
 

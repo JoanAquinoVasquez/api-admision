@@ -23,8 +23,12 @@ use App\Http\Controllers\ReservaDevolucionController;
 use App\Http\Controllers\ResultadosController;
 use App\Http\Controllers\VoucherController;
 use App\Http\Controllers\Auth\AuthDocenteController;
+use App\Http\Controllers\AdmissionConfigController;
 use Illuminate\Support\Facades\Route;
 
+
+// Configuración pública del único proceso de admisión activo.
+Route::get('/admission-config', [AdmissionConfigController::class, 'show']);
 
 Route::middleware(['auth:api', 'active'])->group(function () {
     Route::get('/users', [UserController::class, 'index'])->middleware(['role:super-admin']);

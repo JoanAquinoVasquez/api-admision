@@ -27,7 +27,7 @@ class EstadisticasAdmisionExport implements FromCollection, WithHeadings, WithSt
             ->values();
 
         $reportData = new Collection();
-        $contador = 2; // Fila de inicio de los datos de 2026-I en Excel antes de insertar cabeceras (se desplazará 5 filas abajo)
+        $contador = 2; // Fila de inicio de los datos del proceso activo en Excel antes de insertar cabeceras (se desplazará 5 filas abajo)
 
         foreach ($programas as $p) {
             // Inscripciones activas para este programa
@@ -119,7 +119,7 @@ class EstadisticasAdmisionExport implements FromCollection, WithHeadings, WithSt
         $sheet->getColumnDimension('K')->setWidth(30.71);
         $sheet->getColumnDimension('L')->setWidth(13.0);
 
-        // 2. Insertar 5 filas arriba para colocar título general y título de 2026-I
+        // 2. Insertar 5 filas arriba para colocar título general y título del proceso activo
         $sheet->insertNewRowBefore(1, 5);
 
         // A2: Título del Reporte
@@ -158,12 +158,12 @@ class EstadisticasAdmisionExport implements FromCollection, WithHeadings, WithSt
         ];
 
         // ==========================================
-        // SECCIÓN 1: PROCESO 2026-I (Dinámico)
+        // SECCIÓN 1: PROCESO ACTIVO (Dinámico)
         // ==========================================
-        $sheet->setCellValue('A4', 'PROCESO DE ADMISIÓN 2026-I');
+        $sheet->setCellValue('A4', 'PROCESO DE ADMISIÓN ' . config('admission.cronograma.periodo'));
         $sheet->getStyle('A4')->getFont()->setName('Calibri')->setSize(16)->setBold(true);
 
-        // Cabeceras de 2026-I
+        // Cabeceras del proceso activo
         $sheet->mergeCells('A5:A6');
         $sheet->setCellValue('A5', 'Programa');
 
@@ -183,27 +183,27 @@ class EstadisticasAdmisionExport implements FromCollection, WithHeadings, WithSt
         ]);
         $sheet->getStyle('A5:G6')->applyFromArray($thinBorder);
 
-        $highestRow2026 = $sheet->getHighestRow();
+        $highestRowActual = $sheet->getHighestRow();
 
-        // Estilar datos de 2026-I (filas 7 a 22)
-        $sheet->getStyle("A7:G{$highestRow2026}")->applyFromArray($thinBorder);
-        for ($r = 7; $r <= $highestRow2026; $r++) {
+        // Estilar datos del proceso activo (filas 7 a 22)
+        $sheet->getStyle("A7:G{$highestRowActual}")->applyFromArray($thinBorder);
+        for ($r = 7; $r <= $highestRowActual; $r++) {
             $sheet->getStyle("A{$r}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT)->setVertical(Alignment::VERTICAL_CENTER);
             $sheet->getStyle("B{$r}:G{$r}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("B{$r}:G{$r}")->getFont()->setName('Calibri')->setSize(12);
         }
 
-        // Fila Total de 2026-I
-        $totalRow2026 = $highestRow2026 + 1;
-        $sheet->setCellValue("A{$totalRow2026}", 'TOTAL');
-        $sheet->setCellValue("B{$totalRow2026}", "=SUM(B7:B{$highestRow2026})");
-        $sheet->setCellValue("C{$totalRow2026}", "=SUM(C7:C{$highestRow2026})");
-        $sheet->setCellValue("D{$totalRow2026}", "=SUM(D7:D{$highestRow2026})");
-        $sheet->setCellValue("E{$totalRow2026}", "=SUM(E7:E{$highestRow2026})");
-        $sheet->setCellValue("F{$totalRow2026}", "=SUM(F7:F{$highestRow2026})");
-        $sheet->setCellValue("G{$totalRow2026}", "=SUM(G7:G{$highestRow2026})");
+        // Fila Total del proceso activo
+        $totalRowActual = $highestRowActual + 1;
+        $sheet->setCellValue("A{$totalRowActual}", 'TOTAL');
+        $sheet->setCellValue("B{$totalRowActual}", "=SUM(B7:B{$highestRowActual})");
+        $sheet->setCellValue("C{$totalRowActual}", "=SUM(C7:C{$highestRowActual})");
+        $sheet->setCellValue("D{$totalRowActual}", "=SUM(D7:D{$highestRowActual})");
+        $sheet->setCellValue("E{$totalRowActual}", "=SUM(E7:E{$highestRowActual})");
+        $sheet->setCellValue("F{$totalRowActual}", "=SUM(F7:F{$highestRowActual})");
+        $sheet->setCellValue("G{$totalRowActual}", "=SUM(G7:G{$highestRowActual})");
 
-        $sheet->getStyle("A{$totalRow2026}:G{$totalRow2026}")->applyFromArray([
+        $sheet->getStyle("A{$totalRowActual}:G{$totalRowActual}")->applyFromArray([
             'font' => [
                 'name' => 'Calibri',
                 'size' => 11,
@@ -216,14 +216,14 @@ class EstadisticasAdmisionExport implements FromCollection, WithHeadings, WithSt
                 ],
             ],
         ]);
-        $sheet->getStyle("A{$totalRow2026}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-        $sheet->getStyle("A{$totalRow2026}")->getFill()->applyFromArray($yellowFill);
-        $sheet->getStyle("B{$totalRow2026}:G{$totalRow2026}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("A{$totalRowActual}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $sheet->getStyle("A{$totalRowActual}")->getFill()->applyFromArray($yellowFill);
+        $sheet->getStyle("B{$totalRowActual}:G{$totalRowActual}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         // ==========================================
         // SECCIÓN 2: PROCESO 2025-I (Estático)
         // ==========================================
-        $sec2Start = $totalRow2026 + 3;
+        $sec2Start = $totalRowActual + 3;
         $sheet->setCellValue("A{$sec2Start}", 'PROCESO DE ADMISIÓN 2025-I');
         $sheet->getStyle("A{$sec2Start}")->getFont()->setName('Calibri')->setSize(16)->setBold(true);
 
@@ -436,14 +436,14 @@ class EstadisticasAdmisionExport implements FromCollection, WithHeadings, WithSt
         // BLOQUE DE TOTAL GENERAL (Columnas J y K)
         // Colocados al costado de la primera tabla
         // ==========================================
-        $sheet->setCellValue("J{$totalRow2026}", "=G{$totalRow2026}+G{$totalRow2025}+G{$totalRow2024}");
-        $sheet->setCellValue("K{$totalRow2026}", "INGRESANTES DE 24-II 25-I 26-I");
+        $sheet->setCellValue("J{$totalRowActual}", "=G{$totalRowActual}+G{$totalRow2025}+G{$totalRow2024}");
+        $sheet->setCellValue("K{$totalRowActual}", "INGRESANTES DE 24-II 25-I " . config('admission.cronograma.periodo'));
 
-        $sheet->getStyle("J{$totalRow2026}:K{$totalRow2026}")->applyFromArray($thinBorder);
-        $sheet->getStyle("J{$totalRow2026}")->getFont()->setName('Calibri')->setSize(11)->setBold(false);
-        $sheet->getStyle("J{$totalRow2026}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $sheet->getStyle("K{$totalRow2026}")->getFont()->setName('Calibri')->setSize(11)->setBold(false);
-        $sheet->getStyle("K{$totalRow2026}")->getFill()->applyFromArray($yellowFill);
-        $sheet->getStyle("K{$totalRow2026}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        $sheet->getStyle("J{$totalRowActual}:K{$totalRowActual}")->applyFromArray($thinBorder);
+        $sheet->getStyle("J{$totalRowActual}")->getFont()->setName('Calibri')->setSize(11)->setBold(false);
+        $sheet->getStyle("J{$totalRowActual}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("K{$totalRowActual}")->getFont()->setName('Calibri')->setSize(11)->setBold(false);
+        $sheet->getStyle("K{$totalRowActual}")->getFill()->applyFromArray($yellowFill);
+        $sheet->getStyle("K{$totalRowActual}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
     }
 }

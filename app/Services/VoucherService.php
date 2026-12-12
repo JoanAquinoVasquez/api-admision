@@ -370,10 +370,8 @@ class VoucherService
         // Cálculos delegados a DB en lugar de hidratar todos los modelos a RAM
         $totalVouchers = (clone $baseQuery)->count();
 
-        $cutoffDate = \Carbon\Carbon::parse('2025-04-27')->format('Y-m-d');
-
-        $totalRecaudado2026 = (clone $baseQuery)->whereDate('fecha_pago', '>', $cutoffDate)->sum('monto');
-        $totalRecaudado2025 = (clone $baseQuery)->whereDate('fecha_pago', '<=', $cutoffDate)->sum('monto');
+        // La BD operativa contiene solo el proceso vigente; los archivos de procesos anteriores se consultan aparte.
+        $totalRecaudadoProceso = (clone $baseQuery)->sum('monto');
 
         $inscritos = (clone $baseQuery)->where('estado', 0)->count();
         $noInscritos = $totalVouchers - $inscritos;
@@ -388,8 +386,8 @@ class VoucherService
 
         return [
             'totalVouchers' => $totalVouchers,
-            'totalRecaudado2026' => (float) $totalRecaudado2026,
-            'totalRecaudado2025' => (float) $totalRecaudado2025,
+            'totalRecaudadoProceso' => (float) $totalRecaudadoProceso,
+            'totalRecaudadoAnterior' => 0,
             'inscritos' => $inscritos,
             'noInscritos' => $noInscritos,
             'pagaloPeCount' => $pagaloPeCount,

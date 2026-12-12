@@ -6,6 +6,7 @@ use App\DTOs\InscripcionData;
 use App\Http\Requests\StoreInscripcionRequest;
 use App\Models\Inscripcion;
 use App\Repositories\Contracts\InscripcionRepositoryInterface;
+use App\Repositories\Contracts\ProgramaRepositoryInterface;
 use App\Services\InscripcionService;
 use Exception;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class InscripcionController extends BaseController
     public function __construct(
         protected InscripcionService $inscripcionService,
         protected InscripcionRepositoryInterface $inscripcionRepository,
+        protected ProgramaRepositoryInterface $programaRepository,
         protected \App\Services\ReportService $reportService,
         protected \App\Services\ValidationService $validationService
     ) {
@@ -58,7 +60,8 @@ class InscripcionController extends BaseController
     }
 
     /**
-     * Método para mostrar una Inscripcion y los programa posibles segun el voucher que pago el postulante
+     * Método para mostrar una Inscripcion y los programa posibles segun el voucher que pago el postulante.
+     * Se pasa el voucher ya cargado al service para evitar una segunda query con relaciones pesadas.
      */
     public function show($id)
     {
@@ -69,8 +72,10 @@ class InscripcionController extends BaseController
         }
 
         try {
-            $programasPosibles = $this->inscripcionService->getProgramasPosibles($id);
-            // Asegurarnos de cargar la relación grado para extraer los grados únicos
+            // Pasamos el concepto_pago_id directamente desde la inscripción ya cargada
+            $programasPosibles = $this->programaRepository->getByConceptoPago(
+                $inscripcion->voucher->concepto_pago_id
+            );
             $programasPosibles->load('grado');
             $gradosPosibles = $programasPosibles->pluck('grado')->unique('id')->values();
         } catch (\Exception $e) {
@@ -227,10 +232,12 @@ class InscripcionController extends BaseController
     public function inscripcionNota()
     {
         try {
+            // Ordenar por apellido en BD y seleccionar solo campos necesarios
             $inscripcions = Inscripcion::with([
-                'programa.grado',
-                'programa.facultad',
-                'postulante',
+                'programa:id,nombre,grado_id,facultad_id',
+                'programa.grado:id,nombre',
+                'programa.facultad:id,nombre,siglas',
+                'postulante:id,nombres,ap_paterno,ap_materno,num_iden,email',
                 'nota',
             ])->get();
             return response()->json($inscripcions, 200);

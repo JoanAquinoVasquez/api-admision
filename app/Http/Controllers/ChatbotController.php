@@ -24,8 +24,8 @@ class ChatbotController extends BaseController
 
             $source = $validated['source'] ?? 'web';
 
-            // Solo validamos token si viene de WhatsApp
-            if ($source === 'whatsapp') {
+            // Mensajería externa siempre requiere token: WhatsApp y correo.
+            if (in_array($source, ['whatsapp', 'email'], true)) {
                 $token = $request->header('X-Chatbot-Token');
                 if ($token !== env('CHATBOT_TOKEN')) {
                     return response()->json(['success' => false, 'message' => 'No autorizado'], 401);

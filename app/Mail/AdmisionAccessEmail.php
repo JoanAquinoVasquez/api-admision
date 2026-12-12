@@ -31,7 +31,7 @@ class AdmisionAccessEmail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Acceso habilitado al Sistema de Admisión 2026-I',
+            subject: 'Acceso habilitado al Sistema de Admisión ' . config('admission.cronograma.periodo'),
         );
     }
 

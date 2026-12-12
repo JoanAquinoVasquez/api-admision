@@ -45,7 +45,7 @@ class ProgramaSeeder extends Seeder
             [
                 'nombre' => 'Gestión Ambiental - PRESENCIAL',
                 'grado_id' => 3, // SEGUNDA ESPECIALIDAD
-                'facultad_id' => 1, // FIQUIA
+                'facultad_id' => 1, // FIQIA
                 'concepto_pago_id' => 3,
                 'duracion_meses' => 12,
                 'modalidad' => 'PRESENCIAL',
@@ -56,7 +56,7 @@ class ProgramaSeeder extends Seeder
             [
                 'nombre' => 'Gestión Ambiental - VIRTUAL',
                 'grado_id' => 3, // SEGUNDA ESPECIALIDAD
-                'facultad_id' => 1, // FIQUIA
+                'facultad_id' => 1, // FIQIA
                 'concepto_pago_id' => 3,
                 'duracion_meses' => 12,
                 'modalidad' => 'VIRTUAL',
@@ -67,7 +67,7 @@ class ProgramaSeeder extends Seeder
             [
                 'nombre' => 'Educación Ambiental Intercultural - PRESENCIAL',
                 'grado_id' => 3, // SEGUNDA ESPECIALIDAD
-                'facultad_id' => 1, //FIQUIA
+                'facultad_id' => 1, //FIQIA
                 'concepto_pago_id' => 3,
                 'duracion_meses' => 12,
                 'modalidad' => 'PRESENCIAL',
@@ -78,7 +78,7 @@ class ProgramaSeeder extends Seeder
             [
                 'nombre' => 'Educación Ambiental Intercultural - VIRTUAL',
                 'grado_id' => 3, // SEGUNDA ESPECIALIDAD
-                'facultad_id' => 1, //FIQUIA
+                'facultad_id' => 1, //FIQIA
                 'concepto_pago_id' => 3,
                 'duracion_meses' => 12,
                 'modalidad' => 'VIRTUAL',
@@ -401,7 +401,7 @@ class ProgramaSeeder extends Seeder
                 'duracion_meses' => 24,
                 'modalidad' => 'SEMIPRESENCIAL',
                 'vacantes' => 30,
-                'plan_estudio' => null, // Sin plan de estudio aún
+                'plan_estudio' => 'https://drive.google.com/file/d/1XIpRF1TUUU85aVriPScZ_ys7dbftKlwC/view?usp=sharing', // Sin plan de estudio aún
                 'brochure' => 'https://drive.google.com/file/d/1qWLS_ECdzd5HNC1Jfpicv7fuutjMmMrD/view?usp=sharing',
             ],
             [
@@ -412,7 +412,7 @@ class ProgramaSeeder extends Seeder
                 'duracion_meses' => 24,
                 'modalidad' => 'SEMIPRESENCIAL',
                 'vacantes' => 30,
-                'plan_estudio' => null, // Sin plan de estudio aún
+                'plan_estudio' => 'https://drive.google.com/file/d/1ldKYsr-9fBH7Ug73hSr_NPX8NQEEYYhb/view?usp=sharing', // Sin plan de estudio aún
                 'brochure' => 'https://drive.google.com/file/d/1eUdRtQRIvG0XVD6VK3UmnWp46Pz_uMQ4/view?usp=sharing',
             ],
             [
@@ -423,7 +423,7 @@ class ProgramaSeeder extends Seeder
                 'duracion_meses' => 24,
                 'modalidad' => 'SEMIPRESENCIAL',
                 'vacantes' => 30,
-                'plan_estudio' => null, // Sin plan de estudio aún
+                'plan_estudio' => 'https://drive.google.com/file/d/1BfPFL4ndic8dCuEIpxFj6m5LlfrVOdw4/view?usp=sharing', // Sin plan de estudio aún
                 'brochure' => 'https://drive.google.com/file/d/1HmM46rU6oZkdvVYAuKyIfQmpt58k1ncH/view?usp=sharing',
             ],
             // PROGRAMAS 2027-I
@@ -435,7 +435,7 @@ class ProgramaSeeder extends Seeder
                 'duracion_meses' => 18,
                 'modalidad' => 'PRESENCIAL',
                 'vacantes' => 30,
-                'plan_estudio' => null, // Sin plan de estudio aún
+                'plan_estudio' => 'https://drive.google.com/file/d/1UAeE4zbXKF8kR5Z7D96JPmsPPJB0wFVm/view?usp=sharing', // Sin plan de estudio aún
                 'brochure' => null
             ],
             [
@@ -446,7 +446,7 @@ class ProgramaSeeder extends Seeder
                 'modalidad' => 'PRESENCIAL',
                 'duracion_meses' => 18,
                 'vacantes' => 30,
-                'plan_estudio' => null, // Sin plan de estudio aún
+                'plan_estudio' => 'https://drive.google.com/file/d/1oMpbNiHqSbVZoHHMIKWX2-sR8HZzTEcq/view?usp=sharing', // Sin plan de estudio aún
                 'brochure' => null
             ],
             [
@@ -457,7 +457,7 @@ class ProgramaSeeder extends Seeder
                 'modalidad' => 'SEMIPRESENCIAL',
                 'duracion_meses' => 24,
                 'vacantes' => 30,
-                'plan_estudio' => null, // Sin plan de estudio aún
+                'plan_estudio' => 'https://drive.google.com/file/d/1abDznbCK7fi0594261leB2bBBIce4e--/view?usp=sharing', // Sin plan de estudio aún
                 'brochure' => null
             ],
             [
@@ -468,7 +468,7 @@ class ProgramaSeeder extends Seeder
                 'duracion_meses' => 12,
                 'modalidad' => 'PRESENCIAL',
                 'vacantes' => 30,
-                'plan_estudio' => null, // Sin plan de estudio aún
+                'plan_estudio' => 'https://drive.google.com/file/d/16a-b75eeyb327CM3epYQ3OyXYpnjge-J/view?usp=sharing', // Sin plan de estudio aún
                 'brochure' => null
             ]
         ];

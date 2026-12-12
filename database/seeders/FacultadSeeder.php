@@ -16,7 +16,7 @@ class FacultadSeeder extends Seeder
         $facultades = [
             [
                 'nombre' => 'FACULTAD DE INGENIERÍA QUÍMICA E INDUSTRIAS ALIMENTARIAS',
-                'siglas' => 'FIQUIA',
+                'siglas' => 'FIQIA',
             ],
             [
                 'nombre' => 'FACULTAD DE INGENIERÍA CIVIL, DE SISTEMAS Y DE ARQUITECTURA',

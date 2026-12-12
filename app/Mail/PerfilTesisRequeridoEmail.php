@@ -31,7 +31,7 @@ class PerfilTesisRequeridoEmail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Información Importante: Perfil de Proyecto de Tesis - Proceso de Admisión EPG 2026-I',
+            subject: 'Información Importante: Perfil de Proyecto de Tesis - Proceso de Admisión EPG ' . config('admission.cronograma.periodo'),
         );
     }
 

@@ -126,7 +126,8 @@ class GoogleDriveService
      */
     public function moverFile(string $fileId, string $rutaAMover): array
     {
-        $name_folder = env('GOOGLE_DRIVE_FOLDER', 'ProcesoAdmision2025-I');
+        $name_folder = config('admission.google_drive_folder')
+            ?: 'Expedientes-Admision-' . config('admission.cronograma.periodo');
         $service = Storage::disk('google')->getAdapter()->getService();
         $newFolderId = $this->getFolderIdByPath("$name_folder/" . $rutaAMover, $service);
 

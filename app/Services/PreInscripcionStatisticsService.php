@@ -50,22 +50,24 @@ class PreInscripcionStatisticsService
     }
 
     /**
-     * Get table summary of pre-inscripciones by programa
+     * Get table summary of pre-inscripciones by programa.
+     * Usa withCount para evitar N+1 (1 query por programa en el loop original).
      */
     public function getResumenTabla(): array
     {
-        $programas = Programa::with(['grado', 'facultad'])->get();
+        $programas = Programa::with(['grado', 'facultad'])
+            ->withCount('preInscripciones')
+            ->get();
 
         return $programas->map(function ($programa) {
-
-            $preinscritos = $this->repository->countByPrograma($programa->id);
+            $preinscritos = $programa->pre_inscripciones_count ?? 0;
             $cobertura = $programa->vacantes > 0
                 ? round(($preinscritos / $programa->vacantes) * 100, 2)
                 : 0;
 
             return [
                 'id' => $programa->id,
-                'grado_programa' =>  ucfirst(strtolower($programa->grado->nombre)) . ' en ' . $programa->nombre,
+                'grado_programa' => ucfirst(strtolower($programa->grado->nombre)) . ' en ' . $programa->nombre,
                 'facultad' => $programa->facultad->siglas,
                 'preinscritos' => $preinscritos,
                 'vacantes' => $programa->vacantes,

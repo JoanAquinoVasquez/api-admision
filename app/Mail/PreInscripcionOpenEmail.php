@@ -29,7 +29,7 @@ class PreInscripcionOpenEmail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '🎯 ¡Inscripciones Abiertas! Admisión 2026-I - Escuela de Posgrado UNPRG',
+            subject: '🎯 ¡Inscripciones Abiertas! Admisión ' . config('admission.cronograma.periodo') . ' - Escuela de Posgrado UNPRG',
         );
     }
 
