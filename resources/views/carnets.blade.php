@@ -140,6 +140,10 @@
         $postulantesCount = count($postulantes);
         $pageCount = ceil($postulantesCount / 4);
         $currentIndex = 0;
+        $periodo = strtoupper(trim((string) config('admission.cronograma.periodo')));
+        $carnetImage = $periodo === '2026-I'
+            ? '/img/carnet-2026-I.png'
+            : '/img/carnet-2027-I.png';
     @endphp
 
     @for ($i = 0; $i < $pageCount; $i++)
@@ -155,7 +159,7 @@
 
                     <div class="card">
                         <div class="photo">
-                            <img src="{{ asset('/img/carnet-2026-I.png')}}" width="100%" height="100%">
+                            <img src="{{ asset($carnetImage) }}" width="100%" height="100%">
                             {{-- La imagen del postulante se establece como fondo --}}
                         </div>
                         <div class="details">

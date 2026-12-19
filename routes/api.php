@@ -78,6 +78,7 @@ Route::middleware(['auth:api', 'active'])->group(function () {
      * Modulo de Inscripciones
      */
     // CRUD
+    Route::get('/inscripcion/lista', [InscripcionController::class, 'lista'])->middleware(['role:super-admin|admin|comision']);
     Route::get('/inscripcion', [InscripcionController::class, 'index'])->middleware(['role:super-admin|admin|comision']);
     Route::get('/inscripcion/{inscripcion}', [InscripcionController::class, 'show'])->middleware(['role:super-admin|admin']);
     Route::post('/inscripcion-update/{id}', [InscripcionUpdateController::class, 'update'])->middleware(['role:super-admin|admin']);

@@ -528,6 +528,17 @@ class ProgramaSeeder extends Seeder
                 'brochure' => 'https://drive.google.com/file/d/1cOHWCGRdQIu95BgT1uVL0kd3cXKoQLQs/view?usp=sharing',
             ],
             [
+                'nombre' => 'Enfermería en Emergencia y Desastres. Modelo Residentado',
+                'grado_id' => 3, // SEGUNDA ESPECIALIDAD
+                'facultad_id' => 4, // FACULTAD DE ENFERMERÍA
+                'concepto_pago_id' => 2,
+                'duracion_meses' => 12,
+                'modalidad' => 'PRESENCIAL',
+                'vacantes' => 30,
+                'plan_estudio' => 'https://drive.google.com/file/d/1zoFXTOguwOwOApGXlbMsVy03-s4TnIHq/view?usp=sharing',
+                'brochure' => null,
+            ],
+            [
                 'nombre' => 'Área del cuidado a la Persona Enfermera Especialista en Gastroenterología y Procedimientos Endoscópicos con mención En Procedimientos Endoscópicos',
                 'grado_id' => 3,
                 'facultad_id' => 4,

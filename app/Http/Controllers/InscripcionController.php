@@ -37,6 +37,114 @@ class InscripcionController extends BaseController
         }, 'Error al obtener las inscripciones');
     }
 
+    /** Listado ligero y paginado para la tabla de inscripciones digitales. */
+    public function lista(Request $request)
+    {
+        return $this->handleRequest(function () use ($request) {
+            $statusColumn = $request->query('tipo') === 'fisico'
+                ? 'inscripcions.val_fisico'
+                : 'inscripcions.val_digital';
+            $query = Inscripcion::query()
+                ->leftJoin('postulantes', 'postulantes.id', '=', 'inscripcions.postulante_id')
+                ->leftJoin('programas', 'programas.id', '=', 'inscripcions.programa_id')
+                ->leftJoin('grados', 'grados.id', '=', 'programas.grado_id')
+                ->select('inscripcions.*')
+                ->with([
+                    'programa:id,nombre,grado_id,estado',
+                    'programa.grado:id,nombre',
+                    'postulante:id,nombres,ap_paterno,ap_materno,tipo_doc,num_iden,celular',
+                    'postulante.documentos' => fn ($query) => $query
+                        ->select('id', 'postulante_id', 'tipo', 'url')
+                        ->whereIn('tipo', ['DocumentoIdentidad', 'Curriculum', 'Foto', 'Voucher']),
+                ]);
+
+            if ($request->query('tipo') === 'fisico') {
+                $query->where('inscripcions.val_digital', 1);
+            }
+
+            if ($search = trim((string) $request->query('search', ''))) {
+                $query->where(function ($builder) use ($search) {
+                    $builder->where('postulantes.nombres', 'like', "%{$search}%")
+                        ->orWhere('inscripcions.id', 'like', "%{$search}%")
+                        ->orWhere('postulantes.ap_paterno', 'like', "%{$search}%")
+                        ->orWhere('postulantes.ap_materno', 'like', "%{$search}%")
+                        ->orWhere('postulantes.tipo_doc', 'like', "%{$search}%")
+                        ->orWhere('postulantes.num_iden', 'like', "%{$search}%")
+                        ->orWhere('postulantes.celular', 'like', "%{$search}%")
+                        ->orWhere('inscripcions.codigo', 'like', "%{$search}%")
+                        ->orWhere('programas.nombre', 'like', "%{$search}%")
+                        ->orWhere('grados.nombre', 'like', "%{$search}%");
+                });
+            }
+
+            $statuses = array_filter(explode(',', (string) $request->query('status', '')),
+                fn ($status) => in_array($status, ['0', '1', '2'], true));
+            if ($statuses) {
+                $query->whereIn($statusColumn, $statuses);
+            }
+            if ($request->filled('grado')) {
+                $query->where('programas.grado_id', $request->query('grado'));
+            }
+            if ($request->filled('programa')) {
+                $query->where('inscripcions.programa_id', $request->query('programa'));
+            }
+
+            $sortColumns = [
+                'id' => 'inscripcions.id',
+                'nombre_completo' => 'postulantes.ap_paterno',
+                'grado' => 'grados.nombre',
+                'doc_iden' => 'postulantes.num_iden',
+                'estado' => $statusColumn,
+            ];
+            $sort = $sortColumns[$request->query('sort', 'id')] ?? 'inscripcions.id';
+            $direction = $request->query('direction') === 'descending' ? 'desc' : 'asc';
+            $query->orderBy($sort, $direction)->orderBy('inscripcions.id', 'desc');
+
+            $perPage = min(max((int) $request->query('per_page', 10), 1), 100);
+            $page = $query->paginate($perPage);
+            $rows = $page->getCollection()->map(fn (Inscripcion $item) => [
+                'id' => $item->id,
+                'postulante_id' => $item->postulante_id,
+                'programa_id' => $item->programa_id,
+                'codigo' => $item->codigo,
+                'val_digital' => $item->val_digital,
+                'val_fisico' => $item->val_fisico,
+                'observacion' => $item->observacion,
+                'created_at' => $item->created_at,
+                'programa' => $item->programa ? [
+                    'id' => $item->programa->id,
+                    'nombre' => $item->programa->nombre,
+                    'grado_id' => $item->programa->grado_id,
+                    'estado' => $item->programa->estado,
+                    'grado' => $item->programa->grado ? ['nombre' => $item->programa->grado->nombre] : null,
+                ] : null,
+                'postulante' => $item->postulante ? [
+                    'id' => $item->postulante->id,
+                    'nombres' => $item->postulante->nombres,
+                    'ap_paterno' => $item->postulante->ap_paterno,
+                    'ap_materno' => $item->postulante->ap_materno,
+                    'tipo_doc' => $item->postulante->tipo_doc,
+                    'num_iden' => $item->postulante->num_iden,
+                    'celular' => $item->postulante->celular,
+                    'documentos' => $item->postulante->documentos->map(fn ($documento) => [
+                        'tipo' => $documento->tipo,
+                        'url' => $documento->url,
+                    ])->values(),
+                ] : null,
+            ])->values();
+
+            return $this->successResponse([
+                'rows' => $rows,
+                'meta' => [
+                    'current_page' => $page->currentPage(),
+                    'last_page' => $page->lastPage(),
+                    'per_page' => $page->perPage(),
+                    'total' => $page->total(),
+                ],
+            ]);
+        }, 'Error al obtener el listado de inscripciones');
+    }
+
     /**
      * Método para almacenar una nueva inscripción
      */
